@@ -1,169 +1,207 @@
-import { Search, ChevronDown, ShoppingCart, UserCircle, User, Package, LogOut, Bell, CheckCheck, ArrowRight, CreditCard, RotateCcw, Megaphone, Settings, X } from 'lucide-react'
+import {
+  Search,
+  ChevronDown,
+  ShoppingCart,
+  UserCircle,
+  User,
+  Package,
+  LogOut,
+  Bell,
+  CheckCheck,
+  ArrowRight,
+  CreditCard,
+  RotateCcw,
+  Megaphone,
+  Settings,
+  X,
+} from "lucide-react";
 
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import { useUser } from '../context/userProvider'
-import { useCart } from '../context/CartProvider'
-import { useNotifications } from '../context/NotificationProvider'
-import { getImageUrl } from '../utils/imageUrl'
-import { isAdminRole } from '../lib/permission'
+import { useUser } from "../context/userProvider";
+import { useCart } from "../context/CartProvider";
+import { useNotifications } from "../context/NotificationProvider";
+import { getImageUrl } from "../utils/imageUrl";
+import { isAdminRole } from "../lib/permission";
+import { axiosInstance } from "../config/axiosConfig";
 
 const getNotificationIcon = (type) => {
-  if (['ORDER_PLACED', 'ORDER_CONFIRMED', 'ORDER_PACKED', 'ORDER_SHIPPED', 'OUT_FOR_DELIVERY', 'ORDER_DELIVERED', 'ORDER_CANCELLED'].includes(type)) {
-    return Package
+  if (
+    [
+      "ORDER_PLACED",
+      "ORDER_CONFIRMED",
+      "ORDER_PACKED",
+      "ORDER_SHIPPED",
+      "OUT_FOR_DELIVERY",
+      "ORDER_DELIVERED",
+      "ORDER_CANCELLED",
+    ].includes(type)
+  ) {
+    return Package;
   }
 
-  if (['PAYMENT_SUCCESS', 'PAYMENT_FAILED'].includes(type)) {
-    return CreditCard
+  if (["PAYMENT_SUCCESS", "PAYMENT_FAILED"].includes(type)) {
+    return CreditCard;
   }
 
-  if (['REFUND_INITIATED', 'REFUND_COMPLETED'].includes(type)) {
-    return RotateCcw
+  if (["REFUND_INITIATED", "REFUND_COMPLETED"].includes(type)) {
+    return RotateCcw;
   }
 
-  if (type === 'PROMOTION') {
-    return Megaphone
+  if (type === "PROMOTION") {
+    return Megaphone;
   }
 
-  return Settings
-}
+  return Settings;
+};
 
 const formatNotificationDate = (date) => {
-  if (!date) return ''
+  if (!date) return "";
 
-  const notificationDate = new Date(date)
-  const now = new Date()
+  const notificationDate = new Date(date);
+  const now = new Date();
 
-  const diff = now - notificationDate
+  const diff = now - notificationDate;
 
-  const minutes = Math.floor(diff / 60000)
-  const hours = Math.floor(diff / 3600000)
-  const days = Math.floor(diff / 86400000)
+  const minutes = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days = Math.floor(diff / 86400000);
 
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return `${minutes}m`
-  if (hours < 24) return `${hours}h`
-  if (days < 7) return `${days}d`
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m`;
+  if (hours < 24) return `${hours}h`;
+  if (days < 7) return `${days}d`;
 
-  return notificationDate.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-  })
-}
+  return notificationDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+  });
+};
 
 export default function Header() {
-  const { logout, user, setShowLogin } = useUser()
-  const { cart } = useCart()
+  const { logout, user, setShowLogin } = useUser();
+  const { cart } = useCart();
 
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications()
+  const { notifications, unreadCount, markAsRead, markAllAsRead } =
+    useNotifications();
 
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  const [accountOpen, setAccountOpen] = useState(false)
-  const [notificationOpen, setNotificationOpen] = useState(false)
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
-  const headerRef = useRef(null)
-  const mobileSearchInputRef = useRef(null)
+  const headerRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
 
   const [search, setSearch] = useState(() => {
-    return localStorage.getItem('minekart_search') || ''
-  })
+    return localStorage.getItem("minekart_search") || "";
+  });
 
   const handleSearch = () => {
-    const query = search.trim()
+    const query = search.trim();
 
-    if (!query) return
+    if (!query) return;
 
-    localStorage.setItem('minekart_search', query)
+    // Save search history for logged-in users
+    if (user) {
+      axiosInstance.post("/search-history", { query }).catch((error) => {
+        console.error("Search History Save Error:", error);
+      });
+    }
 
-    setAccountOpen(false)
-    setNotificationOpen(false)
-    setMobileSearchOpen(false)
+    localStorage.setItem("minekart_search", query);
 
-    navigate(`/search?q=${encodeURIComponent(query)}`)
-  }
+    setAccountOpen(false);
+    setNotificationOpen(false);
+    setMobileSearchOpen(false);
+
+    navigate(`/search?q=${encodeURIComponent(query)}`);
+  };
 
   const openMobileSearch = () => {
-    setAccountOpen(false)
-    setNotificationOpen(false)
-    setMobileSearchOpen(true)
-  }
+    setAccountOpen(false);
+    setNotificationOpen(false);
+    setMobileSearchOpen(true);
+  };
 
   const closeMobileSearch = () => {
-    setMobileSearchOpen(false)
-  }
+    setMobileSearchOpen(false);
+  };
 
   useEffect(() => {
-    localStorage.setItem('minekart_search', search)
-  }, [search])
+    localStorage.setItem("minekart_search", search);
+  }, [search]);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (headerRef.current && !headerRef.current.contains(event.target)) {
-        setAccountOpen(false)
-        setNotificationOpen(false)
-        setMobileSearchOpen(false)
+        setAccountOpen(false);
+        setNotificationOpen(false);
+        setMobileSearchOpen(false);
       }
-    }
+    };
 
-    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener("mousedown", handleOutsideClick);
 
     return () => {
-      document.removeEventListener('mousedown', handleOutsideClick)
-    }
-  }, [])
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
 
   useEffect(() => {
     if (mobileSearchOpen) {
       setTimeout(() => {
-        mobileSearchInputRef.current?.focus()
-      }, 50)
+        mobileSearchInputRef.current?.focus();
+      }, 50);
     }
-  }, [mobileSearchOpen])
+  }, [mobileSearchOpen]);
 
   const handleAccountToggle = () => {
     if (!user) {
-      setShowLogin(true)
-      return
+      setShowLogin(true);
+      return;
     }
 
-    setMobileSearchOpen(false)
-    setNotificationOpen(false)
-    setAccountOpen((prev) => !prev)
-  }
+    setMobileSearchOpen(false);
+    setNotificationOpen(false);
+    setAccountOpen((prev) => !prev);
+  };
 
   const handleNotificationToggle = () => {
-    setMobileSearchOpen(false)
-    setAccountOpen(false)
-    setNotificationOpen((prev) => !prev)
-  }
+    setMobileSearchOpen(false);
+    setAccountOpen(false);
+    setNotificationOpen((prev) => !prev);
+  };
 
   const handleNotificationClick = async (notification) => {
-    setNotificationOpen(false)
-    setAccountOpen(false)
+    setNotificationOpen(false);
+    setAccountOpen(false);
 
     if (!notification.isRead) {
-      await markAsRead(notification._id)
+      await markAsRead(notification._id);
     }
 
     if (notification.orderId?.orderId) {
-      navigate(`/orders/${notification.orderId.orderId}`)
-      return
+      navigate(`/orders/${notification.orderId.orderId}`);
+      return;
     }
 
-    navigate('/notifications')
-  }
+    navigate("/notifications");
+  };
 
   const handleMarkAllRead = async () => {
-    await markAllAsRead()
-  }
+    await markAllAsRead();
+  };
 
-  const userAvatar = user?.avatar ? getImageUrl(user.avatar) : ''
+  const userAvatar = user?.avatar ? getImageUrl(user.avatar) : "";
 
   return (
-    <header ref={headerRef} className="fixed left-0 top-0 z-50 w-full text-mk-ink">
+    <header
+      ref={headerRef}
+      className="fixed left-0 top-0 z-50 w-full text-mk-ink"
+    >
       {/* TOP OFFER BAR */}
       <div className="bg-mk-admin-hover text-mk-bg">
         <div className="mx-auto flex h-8 max-w-[1600px] items-center justify-between px-3 sm:px-5 lg:px-7">
@@ -177,7 +215,9 @@ export default function Header() {
             <span className="hidden md:inline">Easy Returns</span>
           </div>
 
-          <span className="hidden shrink-0 text-[9px] text-white/75 lg:block">Need Help? 1800-123-4567</span>
+          <span className="hidden shrink-0 text-[9px] text-white/75 lg:block">
+            Need Help? 1800-123-4567
+          </span>
         </div>
       </div>
 
@@ -188,14 +228,18 @@ export default function Header() {
           <Link
             to="/"
             onClick={() => {
-              setAccountOpen(false)
-              setNotificationOpen(false)
-              setMobileSearchOpen(false)
+              setAccountOpen(false);
+              setNotificationOpen(false);
+              setMobileSearchOpen(false);
             }}
             className="flex shrink-0 items-center gap-2.5"
           >
             <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-mk-border bg-mk-primary-soft sm:h-12 sm:w-12">
-              <img src="/cart_image.jpg" alt="MineKart" className="h-7 w-7 object-contain sm:h-10 sm:w-10" />
+              <img
+                src="/cart_image.jpg"
+                alt="MineKart"
+                className="h-7 w-7 object-contain sm:h-10 sm:w-10"
+              />
             </div>
 
             <div className="hidden leading-none sm:block">
@@ -204,7 +248,9 @@ export default function Header() {
                 <span className="text-mk-primary-hover">Kart</span>
               </h1>
 
-              <p className="mt-1 text-[7px] font-bold tracking-[0.18em] text-mk-muted lg:text-[8px]">SHOP MORE • LIVE BETTER</p>
+              <p className="mt-1 text-[7px] font-bold tracking-[0.18em] text-mk-muted lg:text-[8px]">
+                SHOP MORE • LIVE BETTER
+              </p>
             </div>
           </Link>
 
@@ -213,8 +259,12 @@ export default function Header() {
             <>
               <div className="min-w-0 flex-1">
                 <div className="flex h-10 w-full items-center overflow-hidden rounded-xl border border-mk-border bg-white shadow-[0_0_0_3px_rgba(157,41,50,0.05)] sm:h-11">
-
-                    <button type="button" onClick={handleSearch} className="mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-mk-primary-hover transition-colors duration-200 hover:bg-mk-primary-soft" aria-label="Search">
+                  <button
+                    type="button"
+                    onClick={handleSearch}
+                    className="mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-mk-primary-hover transition-colors duration-200 hover:bg-mk-primary-soft"
+                    aria-label="Search"
+                  >
                     <Search size={17} strokeWidth={2.2} />
                   </button>
                   <input
@@ -223,19 +273,17 @@ export default function Header() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        handleSearch()
+                      if (e.key === "Enter") {
+                        handleSearch();
                       }
 
-                      if (e.key === 'Escape') {
-                        closeMobileSearch()
+                      if (e.key === "Escape") {
+                        closeMobileSearch();
                       }
                     }}
                     placeholder="Search products..."
                     className="h-full min-w-0 flex-1 bg-transparent px-3 text-[11px] text-mk-ink outline-none placeholder:text-mk-subtle sm:text-sm"
                   />
-
-                
 
                   <button
                     type="button"
@@ -253,17 +301,19 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => {
-                    setAccountOpen(false)
-                    setNotificationOpen(false)
-                    setMobileSearchOpen(false)
-                    navigate('/cart')
+                    setAccountOpen(false);
+                    setNotificationOpen(false);
+                    setMobileSearchOpen(false);
+                    navigate("/cart");
                   }}
                   className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-mk-border bg-mk-primary-soft text-mk-admin-hover transition-colors duration-200 hover:border-mk-border hover:bg-mk-primary-soft hover:text-mk-primary-hover sm:h-10 sm:w-10"
                   aria-label="Cart"
                 >
                   <ShoppingCart size={18} strokeWidth={1.9} />
 
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-mk-card bg-mk-primary-hover px-1 text-[7px] font-extrabold leading-none text-white">{cart?.totalQuantity || 0}</span>
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-mk-card bg-mk-primary-hover px-1 text-[7px] font-extrabold leading-none text-white">
+                    {cart?.totalQuantity || 0}
+                  </span>
                 </button>
               )}
             </>
@@ -274,22 +324,30 @@ export default function Header() {
                 {/* DESKTOP SEARCH */}
                 <div className="hidden sm:block">
                   <div className="group flex h-11 w-full items-center overflow-hidden rounded-xl border border-mk-border bg-mk-primary-soft transition-all duration-200 focus-within:border-mk-border focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(157,41,50,0.05)]">
-                    <Search size={18} strokeWidth={2} className="ml-3.5 shrink-0 text-mk-muted transition-colors duration-200 group-focus-within:text-mk-primary-hover" />
+                    <Search
+                      size={18}
+                      strokeWidth={2}
+                      className="ml-3.5 shrink-0 text-mk-muted transition-colors duration-200 group-focus-within:text-mk-primary-hover"
+                    />
 
                     <input
                       type="text"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          handleSearch()
+                        if (e.key === "Enter") {
+                          handleSearch();
                         }
                       }}
                       placeholder="Search products, brands and more..."
                       className="h-full min-w-0 flex-1 bg-transparent px-3 text-xs text-mk-ink outline-none placeholder:text-mk-subtle md:text-sm"
                     />
 
-                    <button type="button" onClick={handleSearch} className="mr-1 flex h-9 items-center justify-center rounded-lg bg-mk-primary-hover px-5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:bg-mk-primary-hover">
+                    <button
+                      type="button"
+                      onClick={handleSearch}
+                      className="mr-1 flex h-9 items-center justify-center rounded-lg bg-mk-primary-hover px-5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:bg-mk-primary-hover"
+                    >
                       Search
                     </button>
                   </div>
@@ -312,7 +370,9 @@ export default function Header() {
                   type="button"
                   onClick={handleAccountToggle}
                   className={`group flex h-9 w-auto items-center justify-center rounded-xl border transition-all duration-200 sm:h-auto sm:w-auto   sm:gap-2 px-2 sm:py-1.5 ${
-                    accountOpen ? 'border-mk-border bg-mk-primary-soft' : 'border-transparent hover:border-mk-border hover:bg-mk-bg-admin'
+                    accountOpen
+                      ? "border-mk-border bg-mk-primary-soft"
+                      : "border-transparent hover:border-mk-border hover:bg-mk-bg-admin"
                   }`}
                 >
                   {/* PROFILE IMAGE */}
@@ -320,10 +380,10 @@ export default function Header() {
                     <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 border-mk-border bg-mk-danger-soft shadow-[0_2px_8px_rgba(53,35,31,0.08)] sm:h-10 sm:w-10">
                       <img
                         src={userAvatar}
-                        alt={user.name || 'Profile'}
+                        alt={user.name || "Profile"}
                         className="h-full w-full object-cover"
                         onError={(e) => {
-                          e.currentTarget.style.display = 'none'
+                          e.currentTarget.style.display = "none";
                         }}
                       />
                     </div>
@@ -334,16 +394,30 @@ export default function Header() {
                   )}
 
                   {/* MOBILE USER NAME */}
-                  {user && <span className="ml-1 max-w-20 truncate text-[10px] font-bold text-mk-ink sm:hidden">{user.name}</span>}
+                  {user && (
+                    <span className="ml-1 max-w-20 truncate text-[10px] font-bold text-mk-ink sm:hidden">
+                      {user.name}
+                    </span>
+                  )}
 
                   {/* DESKTOP ACCOUNT INFO */}
                   <div className="hidden max-w-25 text-left lg:block">
-                    <p className="text-[8px] font-medium uppercase tracking-wider text-mk-muted">{user ? 'Welcome back' : 'Account'}</p>
+                    <p className="text-[8px] font-medium uppercase tracking-wider text-mk-muted">
+                      {user ? "Welcome back" : "Account"}
+                    </p>
 
-                    <p className="mt-0.5 truncate text-xs font-extrabold text-mk-ink">{user ? user.name : 'Login'}</p>
+                    <p className="mt-0.5 truncate text-xs font-extrabold text-mk-ink">
+                      {user ? user.name : "Login"}
+                    </p>
                   </div>
 
-                  {user && <ChevronDown size={14} strokeWidth={2} className={`hidden transition-all duration-200 lg:block ${accountOpen ? 'rotate-180 text-mk-primary-hover' : 'text-mk-muted'}`} />}
+                  {user && (
+                    <ChevronDown
+                      size={14}
+                      strokeWidth={2}
+                      className={`hidden transition-all duration-200 lg:block ${accountOpen ? "rotate-180 text-mk-primary-hover" : "text-mk-muted"}`}
+                    />
+                  )}
                 </button>
 
                 {/* ACCOUNT DROPDOWN */}
@@ -354,15 +428,29 @@ export default function Header() {
                       <div className="border-b border-mk-surface bg-linear-to-br from-mk-bg to-mk-primary-soft px-3 py-3 sm:px-4 sm:py-4">
                         <div className="flex items-center gap-2.5 sm:gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-mk-border bg-mk-danger-soft text-mk-primary-hover sm:h-12 sm:w-12">
-                            {userAvatar ? <img src={userAvatar} alt={user.name} className="h-full w-full object-cover" /> : <User size={16} strokeWidth={2} />}
+                            {userAvatar ? (
+                              <img
+                                src={userAvatar}
+                                alt={user.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <User size={16} strokeWidth={2} />
+                            )}
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[11px] font-extrabold text-mk-ink sm:text-sm">{user.name}</p>
+                            <p className="truncate text-[11px] font-extrabold text-mk-ink sm:text-sm">
+                              {user.name}
+                            </p>
 
-                            <p className="mt-0.5 truncate text-[8px] text-mk-muted sm:text-[10px]">{user.email}</p>
+                            <p className="mt-0.5 truncate text-[8px] text-mk-muted sm:text-[10px]">
+                              {user.email}
+                            </p>
 
-                            <span className="mt-1 inline-flex items-center rounded-full bg-mk-danger-soft px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wide text-mk-primary-hover sm:mt-1.5 sm:px-2 sm:text-[8px]">My Account</span>
+                            <span className="mt-1 inline-flex items-center rounded-full bg-mk-danger-soft px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wide text-mk-primary-hover sm:mt-1.5 sm:px-2 sm:text-[8px]">
+                              My Account
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -380,12 +468,19 @@ export default function Header() {
                           </span>
 
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-bold">My Profile</span>
+                            <span className="block truncate font-bold">
+                              My Profile
+                            </span>
 
-                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">Manage your personal information</span>
+                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">
+                              Manage your personal information
+                            </span>
                           </span>
 
-                          <ArrowRight size={12} className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover" />
+                          <ArrowRight
+                            size={12}
+                            className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover"
+                          />
                         </Link>
 
                         {/* ORDERS */}
@@ -399,12 +494,19 @@ export default function Header() {
                           </span>
 
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate font-bold">My Orders</span>
+                            <span className="block truncate font-bold">
+                              My Orders
+                            </span>
 
-                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">Track and manage your orders</span>
+                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">
+                              Track and manage your orders
+                            </span>
                           </span>
 
-                          <ArrowRight size={12} className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover" />
+                          <ArrowRight
+                            size={12}
+                            className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover"
+                          />
                         </Link>
 
                         {/* ADMIN PANEL */}
@@ -412,9 +514,9 @@ export default function Header() {
                           <Link
                             to="/admin"
                             onClick={() => {
-                              setAccountOpen(false)
-                              setNotificationOpen(false)
-                              setMobileSearchOpen(false)
+                              setAccountOpen(false);
+                              setNotificationOpen(false);
+                              setMobileSearchOpen(false);
                             }}
                             className="group mt-0.5 flex items-center gap-2 rounded-xl px-2 py-2 text-[10px] font-semibold text-mk-ink transition-colors duration-200 hover:bg-mk-primary-soft hover:text-mk-primary-hover sm:mt-1 sm:gap-3 sm:px-3 sm:py-3 sm:text-xs"
                           >
@@ -423,12 +525,19 @@ export default function Header() {
                             </span>
 
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate font-bold">Admin Panel</span>
+                              <span className="block truncate font-bold">
+                                Admin Panel
+                              </span>
 
-                              <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">Manage your MineKart store</span>
+                              <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-muted sm:block">
+                                Manage your MineKart store
+                              </span>
                             </span>
 
-                            <ArrowRight size={12} className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover" />
+                            <ArrowRight
+                              size={12}
+                              className="shrink-0 text-mk-subtle transition-colors group-hover:text-mk-primary-hover"
+                            />
                           </Link>
                         )}
                       </div>
@@ -438,11 +547,11 @@ export default function Header() {
                         <button
                           type="button"
                           onClick={() => {
-                            logout()
-                            setAccountOpen(false)
-                            setNotificationOpen(false)
-                            setMobileSearchOpen(false)
-                            navigate('/')
+                            logout();
+                            setAccountOpen(false);
+                            setNotificationOpen(false);
+                            setMobileSearchOpen(false);
+                            navigate("/");
                           }}
                           className="group flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-[10px] font-semibold text-mk-primary-hover transition-colors duration-200 hover:bg-mk-bg sm:gap-3 sm:px-3 sm:py-3 sm:text-xs"
                         >
@@ -453,10 +562,15 @@ export default function Header() {
                           <span className="min-w-0 flex-1">
                             <span className="block font-bold">Logout</span>
 
-                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-subtle sm:block">Sign out from your account</span>
+                            <span className="mt-0.5 hidden truncate text-[9px] font-normal text-mk-subtle sm:block">
+                              Sign out from your account
+                            </span>
                           </span>
 
-                          <ArrowRight size={12} className="shrink-0 text-mk-accent" />
+                          <ArrowRight
+                            size={12}
+                            className="shrink-0 text-mk-accent"
+                          />
                         </button>
                       </div>
                     </div>
@@ -465,7 +579,9 @@ export default function Header() {
               </div>
 
               {/* DIVIDER */}
-              {user && <div className="hidden h-9 w-px shrink-0 bg-mk-border sm:block" />}
+              {user && (
+                <div className="hidden h-9 w-px shrink-0 bg-mk-border sm:block" />
+              )}
 
               {/* NOTIFICATION */}
               {user && (
@@ -474,14 +590,16 @@ export default function Header() {
                     type="button"
                     onClick={handleNotificationToggle}
                     className={`group relative flex h-9 w-9 items-center justify-center rounded-xl border transition-colors duration-200 sm:h-10 sm:w-10 ${
-                      notificationOpen ? 'border-mk-border bg-mk-primary-soft text-mk-primary-hover' : 'border-mk-border bg-mk-primary-soft text-mk-admin-hover hover:border-mk-border hover:bg-mk-primary-soft hover:text-mk-primary-hover'
+                      notificationOpen
+                        ? "border-mk-border bg-mk-primary-soft text-mk-primary-hover"
+                        : "border-mk-border bg-mk-primary-soft text-mk-admin-hover hover:border-mk-border hover:bg-mk-primary-soft hover:text-mk-primary-hover"
                     }`}
                   >
                     <Bell size={18} strokeWidth={1.9} />
 
                     {unreadCount > 0 && (
                       <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-mk-card bg-mk-primary-hover px-1 text-[7px] font-extrabold leading-none text-white sm:h-4.5 sm:min-w-4.5 sm:text-[8px]">
-                        {unreadCount > 99 ? '99+' : unreadCount}
+                        {unreadCount > 99 ? "99+" : unreadCount}
                       </span>
                     )}
                   </button>
@@ -498,9 +616,15 @@ export default function Header() {
                             </div>
 
                             <div className="min-w-0">
-                              <h3 className="text-[11px] font-black text-mk-ink sm:text-sm">Notifications</h3>
+                              <h3 className="text-[11px] font-black text-mk-ink sm:text-sm">
+                                Notifications
+                              </h3>
 
-                              <p className="mt-0.5 truncate text-[7px] text-mk-muted sm:text-[9px]">{unreadCount > 0 ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}` : 'You are all caught up'}</p>
+                              <p className="mt-0.5 truncate text-[7px] text-mk-muted sm:text-[9px]">
+                                {unreadCount > 0
+                                  ? `${unreadCount} unread notification${unreadCount > 1 ? "s" : ""}`
+                                  : "You are all caught up"}
+                              </p>
                             </div>
                           </div>
 
@@ -525,40 +649,65 @@ export default function Header() {
                               <Bell size={19} strokeWidth={1.7} />
                             </div>
 
-                            <p className="mt-2.5 text-[11px] font-bold text-mk-ink sm:mt-4 sm:text-sm">No notifications yet</p>
+                            <p className="mt-2.5 text-[11px] font-bold text-mk-ink sm:mt-4 sm:text-sm">
+                              No notifications yet
+                            </p>
 
-                            <p className="mt-1 max-w-48 text-[8px] leading-3.5 text-mk-muted sm:max-w-55 sm:text-[10px] sm:leading-4">We will keep you updated about your orders and account activity.</p>
+                            <p className="mt-1 max-w-48 text-[8px] leading-3.5 text-mk-muted sm:max-w-55 sm:text-[10px] sm:leading-4">
+                              We will keep you updated about your orders and
+                              account activity.
+                            </p>
                           </div>
                         ) : (
                           <div className="max-h-[45vh] overflow-y-auto sm:max-h-96">
                             {notifications.slice(0, 3).map((notification) => {
-                              const Icon = getNotificationIcon(notification.type)
+                              const Icon = getNotificationIcon(
+                                notification.type,
+                              );
 
                               return (
                                 <button
                                   key={notification._id}
                                   type="button"
-                                  onClick={() => handleNotificationClick(notification)}
+                                  onClick={() =>
+                                    handleNotificationClick(notification)
+                                  }
                                   className={`group flex w-full items-start gap-2 border-b border-mk-danger-soft px-3 py-2.5 text-left transition-colors duration-200 last:border-b-0 hover:bg-mk-bg sm:gap-3 sm:px-5 sm:py-4 ${
-                                    !notification.isRead ? 'bg-mk-card' : 'bg-white'
+                                    !notification.isRead
+                                      ? "bg-mk-card"
+                                      : "bg-white"
                                   }`}
                                 >
                                   {/* ICON */}
-                                  <div className={`relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl ${notification.isRead ? 'bg-mk-primary-soft text-mk-muted' : 'bg-mk-primary-soft text-mk-primary-hover'}`}>
+                                  <div
+                                    className={`relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 sm:rounded-xl ${notification.isRead ? "bg-mk-primary-soft text-mk-muted" : "bg-mk-primary-soft text-mk-primary-hover"}`}
+                                  >
                                     <Icon size={13} strokeWidth={1.8} />
 
-                                    {!notification.isRead && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-2 border-white bg-mk-primary-hover" />}
+                                    {!notification.isRead && (
+                                      <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border-2 border-white bg-mk-primary-hover" />
+                                    )}
                                   </div>
 
                                   {/* CONTENT */}
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-start justify-between gap-2">
-                                      <p className={`min-w-0 truncate text-[8px] sm:text-[11px] ${notification.isRead ? 'font-semibold text-mk-ink' : 'font-extrabold text-mk-ink'}`}>{notification.title}</p>
+                                      <p
+                                        className={`min-w-0 truncate text-[8px] sm:text-[11px] ${notification.isRead ? "font-semibold text-mk-ink" : "font-extrabold text-mk-ink"}`}
+                                      >
+                                        {notification.title}
+                                      </p>
 
-                                      <span className="shrink-0 text-[6px] font-medium text-mk-subtle sm:text-[8px]">{formatNotificationDate(notification.createdAt)}</span>
+                                      <span className="shrink-0 text-[6px] font-medium text-mk-subtle sm:text-[8px]">
+                                        {formatNotificationDate(
+                                          notification.createdAt,
+                                        )}
+                                      </span>
                                     </div>
 
-                                    <p className="mt-0.5 line-clamp-2 text-[7px] leading-3 text-mk-muted sm:mt-1 sm:text-[10px] sm:leading-4">{notification.message}</p>
+                                    <p className="mt-0.5 line-clamp-2 text-[7px] leading-3 text-mk-muted sm:mt-1 sm:text-[10px] sm:leading-4">
+                                      {notification.message}
+                                    </p>
 
                                     {notification.orderId && (
                                       <span className="mt-1 inline-flex items-center gap-1 text-[6px] font-extrabold text-mk-primary-hover sm:mt-2 sm:text-[9px]">
@@ -568,7 +717,7 @@ export default function Header() {
                                     )}
                                   </div>
                                 </button>
-                              )
+                              );
                             })}
                           </div>
                         )}
@@ -578,9 +727,9 @@ export default function Header() {
                           <button
                             type="button"
                             onClick={() => {
-                              setNotificationOpen(false)
-                              setAccountOpen(false)
-                              navigate('/notifications')
+                              setNotificationOpen(false);
+                              setAccountOpen(false);
+                              navigate("/notifications");
                             }}
                             className="flex w-full items-center justify-center gap-1.5 border-t border-mk-surface bg-mk-card px-3 py-2.5 text-[7px] font-extrabold text-mk-primary-hover transition-colors duration-200 hover:bg-mk-primary-soft sm:gap-2 sm:px-5 sm:py-4 sm:text-[10px]"
                           >
@@ -599,9 +748,9 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => {
-                    setAccountOpen(false)
-                    setNotificationOpen(false)
-                    navigate('/cart')
+                    setAccountOpen(false);
+                    setNotificationOpen(false);
+                    navigate("/cart");
                   }}
                   className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-mk-border bg-mk-primary-soft text-mk-admin-hover transition-colors duration-200 hover:border-mk-border hover:bg-mk-primary-soft hover:text-mk-primary-hover sm:h-10 sm:w-10"
                   aria-label="Cart"
@@ -618,5 +767,5 @@ export default function Header() {
         </div>
       </div>
     </header>
-  )
+  );
 }
