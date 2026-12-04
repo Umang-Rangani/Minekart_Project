@@ -107,6 +107,7 @@ const CATALOG_READ = {
   [SECTION_KEYS.Product]: [ACTIONS.Product.LISTING, ACTIONS.Product.VIEW],
 }
 
+
 const ROLE_DEFAULT_PERMISSIONS = {
   [ROLES.SUPER_ADMIN]: {},
   [ROLES.ADMIN]: {

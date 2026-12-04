@@ -95,10 +95,7 @@ router.post('/', handleUpload, async (req, res) => {
   }
 })
 
-// ===============================
 // DELETE - IMAGE
-// ===============================
-
 router.delete('/', async (req, res) => {
   try {
     const { filePath } = req.body
