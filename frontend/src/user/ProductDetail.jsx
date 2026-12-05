@@ -24,6 +24,7 @@ import { useUser } from "../context/userProvider";
 import { useCart } from "../context/CartProvider";
 import { axiosInstance } from "../config/axiosConfig";
 import BreadCrumb from "./BreadCrumb";
+import ReviewSection from "./ReviewSection";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -1115,6 +1116,8 @@ export default function ProductDetail() {
             </div>
           </div>
         </div>
+
+        <ReviewSection product={product} />
 
         {/* RELATED PRODUCTS */}
         {relatedLoading && (

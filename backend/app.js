@@ -23,6 +23,7 @@ var addressRouter = require("./routes/address");
 var paymentRouter = require("./routes/payment");
 var orderRouter = require("./routes/order");
 var realtimeRouter = require("./routes/realtime");
+const reviewRouter = require("./routes/review");
 
 const adminOrderRoutes = require("./routes/adminOrderRoutes");
 const adminDashboard = require("./routes/adminDashboard");
@@ -123,6 +124,8 @@ app.use("/admin-notification", adminNotification);
 
 app.use("/notification", notification);
 app.use("/realtime", realtimeRouter);
+
+app.use("/review", reviewRouter);
 
 // ai
 app.use("/ai", aiChatbotRouter);

@@ -135,6 +135,13 @@ const productSchema = new mongoose.Schema(
       max: 5,
     },
 
+    // Total approved reviews
+    reviewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     // Stock
     stock: {
       type: Number,

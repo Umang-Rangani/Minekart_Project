@@ -54,6 +54,7 @@ import Privacy from './components/CustomerService/Privacy.jsx'
 import Cookies from './components/CustomerService/Cookies.jsx'
 import LogIn from './pages/LogIn.jsx'
 import ImageSearch from './user/ImageSearch.jsx'
+import MyReviews from './user/MyReviews.jsx'
 
 export default function App() {
   const { user, loading, showLogin, setShowLogin } = useUser()
@@ -106,6 +107,7 @@ export default function App() {
 
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/update" element={<ProfileUpdate />} />
+          <Route path="/my-reviews" element={user ? <MyReviews /> : <Navigate to="/" replace />} />
           <Route path="/notifications" element={<Notifications />} />
 
           {/* FOOTER */}
