@@ -202,7 +202,147 @@ const chatWithAI = async (messages) => {
   }
 };
 
+// Generate AI analysis for customer reviews
+const analyzeCustomerReviews = async (reviews) => {
+  const client = getGeminiClient();
+
+  if (!Array.isArray(reviews) || reviews.length === 0) {
+    throw new Error("No reviews available for analysis");
+  }
+
+  const reviewData = reviews.map((review) => ({
+    productName: review.productName || "Unknown Product",
+    rating: review.rating,
+    title: review.title || "",
+    comment: review.comment,
+  }));
+
+  const prompt = `
+You are MineKart's professional customer feedback analyst.
+
+Analyze the following real customer reviews.
+
+Customer Reviews:
+${JSON.stringify(reviewData)}
+
+Your analysis must identify:
+
+1. Positive feedback:
+   - What customers like.
+   - Product strengths.
+   - Frequently appreciated features.
+
+2. Negative feedback:
+   - What customers dislike.
+   - Product weaknesses.
+   - Areas needing improvement.
+
+3. Common complaints:
+   - Repeated customer problems.
+   - Delivery, quality, packaging, pricing or other complaints.
+   - Mention frequency when supported by the reviews.
+
+4. Overall sentiment:
+   - Positive, Negative, Neutral or Mixed.
+
+5. Sentiment breakdown:
+   - Number of positive, negative and neutral reviews.
+   - Every review must be counted only once.
+
+6. Summary:
+   - A concise overall customer feedback summary.
+
+7. Recommendations:
+   - Practical suggestions for improving products and customer experience.
+
+Important rules:
+- Analyze only the supplied customer reviews.
+- Never invent customer feedback or complaints.
+- Do not assume a complaint exists without supporting review evidence.
+- Treat ratings and written comments together.
+- A 3-star review may be neutral or mixed.
+- Return only valid JSON.
+`;
+
+  const config = {
+    responseMimeType: "application/json",
+    responseJsonSchema: {
+      type: "object",
+      properties: {
+        positiveFeedback: {
+          type: "array",
+          items: { type: "string" },
+        },
+        negativeFeedback: {
+          type: "array",
+          items: { type: "string" },
+        },
+        commonComplaints: {
+          type: "array",
+          items: { type: "string" },
+        },
+        overallSentiment: {
+          type: "string",
+          enum: ["Positive", "Negative", "Neutral", "Mixed"],
+        },
+        sentimentBreakdown: {
+          type: "object",
+          properties: {
+            positive: { type: "integer" },
+            negative: { type: "integer" },
+            neutral: { type: "integer" },
+          },
+          required: ["positive", "negative", "neutral"],
+        },
+        summary: {
+          type: "string",
+        },
+        recommendations: {
+          type: "array",
+          items: { type: "string" },
+        },
+      },
+      required: [
+        "positiveFeedback",
+        "negativeFeedback",
+        "commonComplaints",
+        "overallSentiment",
+        "sentimentBreakdown",
+        "summary",
+        "recommendations",
+      ],
+    },
+    maxOutputTokens: 1500,
+  };
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await client.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config,
+      });
+
+      return JSON.parse(response.text);
+    } catch (error) {
+      const status = Number(error.status || error.code);
+      const shouldRetry = [500, 502, 503, 504].includes(status);
+
+      if (!shouldRetry || attempt === 3) {
+        throw error;
+      }
+
+      console.log(
+        `Gemini review analysis error (${status}). Retrying ${attempt + 1}/3...`,
+      );
+
+      await wait(attempt * 1500);
+    }
+  }
+};
+
 module.exports = {
   chatWithAI,
   analyzeProductIntent,
+  analyzeCustomerReviews,
 };

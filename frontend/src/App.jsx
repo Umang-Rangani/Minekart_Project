@@ -1,81 +1,84 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import Home from './user/Home'
-import Register from './pages/Register'
-import AdminLayout from './admin/AdminLayout'
-import AdminDashboard from './admin/AdminDashboard'
-import AdminProducts from './admin/AdminProducts'
-import AdminOrders from './admin/AdminOrders'
-import { useUser } from './context/userProvider'
-import { useEffect } from 'react'
-import AdminCategory from './admin/AdminCategory'
-import AdminBrand from './admin/AdminBrand'
-import UserLayout from './user/UserLayout'
-import AdminSubCategory from './admin/AdminSubCategory'
-import AdminUsers from './admin/AdminUsers'
-import ProductDetail from './user/ProductDetail'
-import BrandProducts from './user/BrandProducts'
-import CategoryProducts from './user/CategoryProducts'
-import Cart from './user/Cart'
-import Categories from './user/Categories'
-import Brands from './user/Brands'
-import Checkout from './user/Checkout'
-import Profile from './user/Profile'
-import OrderSuccess from './user/OrderSuccess'
-import MyOrders from './user/MyOrders.jsx'
-import OrderDetails from './user/OrderDetails.jsx'
-import SearchProducts from './user/SearchProducts.jsx'
-import AdminProductsForm from './admin/AdminProductsForm.jsx'
-import AdminProductsView from './admin/AdminProductsView.jsx'
-import AdminCategoryForm from './admin/AdminCategoryForm.jsx'
-import AdminCategoryView from './admin/AdminCategoryView.jsx'
-import AdminSubCategoryForm from './admin/AdminSubCategoryForm.jsx'
-import AdminSubCategoryView from './admin/AdminSubCategoryView.jsx'
-import AdminBrandView from './admin/AdminBrandView.jsx'
-import AdminBrandForm from './admin/AdminBrandForm.jsx'
-import AdminProtected from './admin/AdminProtected.jsx'
-import ProfileUpdate from './user/ProfileUpdate.jsx'
-import HelpCenter from './components/CustomerService/HelpCenter.jsx'
-import TrackOrder from './components/CustomerService/TrackOrder.jsx'
-import ReturnsRefunds from './components/CustomerService/ReturnsRefunds.jsx'
-import ContactUs from './components/CustomerService/ContactUs.jsx'
-import AdminContactMessages from './admin/AdminContactMessages .jsx'
-import AdminContactMessageView from './admin/AdminContactMessageView.jsx'
-import AdminOrderView from './admin/AdminOrderView.jsx'
-import MySupport from './components/CustomerService/MySupport.jsx'
-import MySupportDetails from './components/CustomerService/MySupportDetails.jsx'
-import Notifications from './pages/Notifications.jsx'
-import AdminNotifications from './admin/AdminNotifications.jsx'
-import HeroPage from './user/HeroPage.jsx'
-import NotFoundPage from './user/NotFoundPage.jsx'
-import Products from './user/Products.jsx'
-import TicTacToe from './game/TicTacToe.jsx'
-import Terms from './components/CustomerService/Terms.jsx'
-import Privacy from './components/CustomerService/Privacy.jsx'
-import Cookies from './components/CustomerService/Cookies.jsx'
-import LogIn from './pages/LogIn.jsx'
-import ImageSearch from './user/ImageSearch.jsx'
-import MyReviews from './user/MyReviews.jsx'
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import Home from "./user/Home";
+import Register from "./pages/Register";
+import AdminLayout from "./admin/AdminLayout";
+import AdminDashboard from "./admin/AdminDashboard";
+import AdminProducts from "./admin/AdminProducts";
+import AdminOrders from "./admin/AdminOrders";
+import { useUser } from "./context/userProvider";
+import { useEffect } from "react";
+import AdminCategory from "./admin/AdminCategory";
+import AdminBrand from "./admin/AdminBrand";
+import UserLayout from "./user/UserLayout";
+import AdminSubCategory from "./admin/AdminSubCategory";
+import AdminUsers from "./admin/AdminUsers";
+import ProductDetail from "./user/ProductDetail";
+import BrandProducts from "./user/BrandProducts";
+import CategoryProducts from "./user/CategoryProducts";
+import Cart from "./user/Cart";
+import Categories from "./user/Categories";
+import Brands from "./user/Brands";
+import Checkout from "./user/Checkout";
+import Profile from "./user/Profile";
+import OrderSuccess from "./user/OrderSuccess";
+import MyOrders from "./user/MyOrders.jsx";
+import OrderDetails from "./user/OrderDetails.jsx";
+import SearchProducts from "./user/SearchProducts.jsx";
+import AdminProductsForm from "./admin/AdminProductsForm.jsx";
+import AdminProductsView from "./admin/AdminProductsView.jsx";
+import AdminCategoryForm from "./admin/AdminCategoryForm.jsx";
+import AdminCategoryView from "./admin/AdminCategoryView.jsx";
+import AdminSubCategoryForm from "./admin/AdminSubCategoryForm.jsx";
+import AdminSubCategoryView from "./admin/AdminSubCategoryView.jsx";
+import AdminBrandView from "./admin/AdminBrandView.jsx";
+import AdminBrandForm from "./admin/AdminBrandForm.jsx";
+import AdminProtected from "./admin/AdminProtected.jsx";
+import ProfileUpdate from "./user/ProfileUpdate.jsx";
+import HelpCenter from "./components/CustomerService/HelpCenter.jsx";
+import TrackOrder from "./components/CustomerService/TrackOrder.jsx";
+import ReturnsRefunds from "./components/CustomerService/ReturnsRefunds.jsx";
+import ContactUs from "./components/CustomerService/ContactUs.jsx";
+import AdminContactMessages from "./admin/AdminContactMessages .jsx";
+import AdminContactMessageView from "./admin/AdminContactMessageView.jsx";
+import AdminOrderView from "./admin/AdminOrderView.jsx";
+import MySupport from "./components/CustomerService/MySupport.jsx";
+import MySupportDetails from "./components/CustomerService/MySupportDetails.jsx";
+import Notifications from "./pages/Notifications.jsx";
+import AdminNotifications from "./admin/AdminNotifications.jsx";
+import HeroPage from "./user/HeroPage.jsx";
+import NotFoundPage from "./user/NotFoundPage.jsx";
+import Products from "./user/Products.jsx";
+import TicTacToe from "./game/TicTacToe.jsx";
+import Terms from "./components/CustomerService/Terms.jsx";
+import Privacy from "./components/CustomerService/Privacy.jsx";
+import Cookies from "./components/CustomerService/Cookies.jsx";
+import LogIn from "./pages/LogIn.jsx";
+import ImageSearch from "./user/ImageSearch.jsx";
+import MyReviews from "./user/MyReviews.jsx";
+import AdminReviewAnalysis from "./admin/AdminReviewAnalysis.jsx";
 
 export default function App() {
-  const { user, loading, showLogin, setShowLogin } = useUser()
+  const { user, loading, showLogin, setShowLogin } = useUser();
 
   useEffect(() => {
     if (!loading && !user) {
-      const loginPopupClosed = sessionStorage.getItem('minekart_login_popup_closed')
+      const loginPopupClosed = sessionStorage.getItem(
+        "minekart_login_popup_closed",
+      );
 
       if (!loginPopupClosed) {
-        setShowLogin(true)
+        setShowLogin(true);
       }
     }
-  }, [loading, user, setShowLogin])
+  }, [loading, user, setShowLogin]);
 
   const handleLoginClose = () => {
-    sessionStorage.setItem('minekart_login_popup_closed', 'true')
-    setShowLogin(false)
-  }
+    sessionStorage.setItem("minekart_login_popup_closed", "true");
+    setShowLogin(false);
+  };
 
   if (loading) {
-    return <HeroPage />
+    return <HeroPage />;
   }
 
   return (
@@ -96,7 +99,10 @@ export default function App() {
           <Route path="/brand/:id/products" element={<BrandProducts />} />
           <Route path="product/:id" element={<ProductDetail />} />
 
-          <Route path="/cart" element={user ? <Cart /> : <Navigate to="/" replace />} />
+          <Route
+            path="/cart"
+            element={user ? <Cart /> : <Navigate to="/" replace />}
+          />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order-success" element={<OrderSuccess />} />
           <Route path="/orders" element={<MyOrders />} />
@@ -107,7 +113,10 @@ export default function App() {
 
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/update" element={<ProfileUpdate />} />
-          <Route path="/my-reviews" element={user ? <MyReviews /> : <Navigate to="/" replace />} />
+          <Route
+            path="/my-reviews"
+            element={user ? <MyReviews /> : <Navigate to="/" replace />}
+          />
           <Route path="/notifications" element={<Notifications />} />
 
           {/* FOOTER */}
@@ -142,7 +151,10 @@ export default function App() {
             {/* SUB CATEGORY */}
             <Route path="subcategory" element={<AdminSubCategory />} />
             <Route path="subcategory/new" element={<AdminSubCategoryForm />} />
-            <Route path="subcategory/:id/update" element={<AdminSubCategoryForm />} />
+            <Route
+              path="subcategory/:id/update"
+              element={<AdminSubCategoryForm />}
+            />
             <Route path="subcategory/:id" element={<AdminSubCategoryView />} />
 
             {/* BRAND */}
@@ -165,11 +177,20 @@ export default function App() {
             <Route path="users" element={<AdminUsers />} />
 
             {/* NOTIFICATIONS */}
-            <Route path="/admin/notifications" element={<AdminNotifications />} />
+            <Route
+              path="/admin/notifications"
+              element={<AdminNotifications />}
+            />
 
             {/* CONTACT MESSAGES */}
             <Route path="contact-messages" element={<AdminContactMessages />} />
-            <Route path="contact-messages/:id" element={<AdminContactMessageView />} />
+            <Route
+              path="contact-messages/:id"
+              element={<AdminContactMessageView />}
+            />
+
+            {/* REVIEW ANALYSIS */}
+            <Route path="review-analysis" element={<AdminReviewAnalysisf />} />
           </Route>
         </Route>
       </Routes>
@@ -178,5 +199,5 @@ export default function App() {
 
       {showLogin && <LogIn onClose={handleLoginClose} />}
     </BrowserRouter>
-  )
+  );
 }

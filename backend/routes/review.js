@@ -7,6 +7,9 @@ const authMiddleware = require("../middleware/authMiddleware");
 const Review = require("../model/review");
 const Product = require("../model/product");
 const Order = require("../model/order");
+const { analyzeCustomerReviews } = require("../services/aiService");
+const { requirePermission } = require("../middleware/permissionMiddleware");
+const { SECTION_KEYS, ACTIONS } = require("../constants/permission");
 
 // Recalculate product rating and review count
 const updateProductRating = async (productId) => {
@@ -209,6 +212,143 @@ router.get("/my-reviews", authMiddleware, async (req, res) => {
     });
   }
 });
+
+// Admin-only AI Review Analysis
+router.post(
+  "/ai-analysis",
+  authMiddleware,
+  requirePermission(
+    SECTION_KEYS.ReviewAnalysis,
+    ACTIONS.ReviewAnalysis.ANALYZE,
+  ),
+  async (req, res) => {
+    try {
+      const totalReviews = await Review.countDocuments({
+        status: "Approved",
+      });
+
+      if (totalReviews === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "No approved reviews available for analysis",
+        });
+      }
+
+      // Analyze latest 200 approved reviews to control AI token usage
+      const reviews = await Review.find({
+        status: "Approved",
+      })
+        .populate("productId", "productName")
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean();
+
+      const formattedReviews = reviews.map((review) => ({
+        productName: review.productId?.productName || "Unknown Product",
+        rating: review.rating,
+        title: review.title || "",
+        comment: review.comment,
+      }));
+
+      const analysis = await analyzeCustomerReviews(formattedReviews);
+
+      return res.status(200).json({
+        success: true,
+        message: "AI review analysis generated successfully",
+        totalReviews,
+        analyzedReviews: formattedReviews.length,
+        analysis,
+      });
+    } catch (error) {
+      console.error("AI Review Analysis error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to generate AI review analysis",
+      });
+    }
+  },
+);
+
+// Admin-only Product-wise AI Review Analysis
+router.post(
+  "/ai-analysis/product/:productId",
+  authMiddleware,
+  requirePermission(
+    SECTION_KEYS.ReviewAnalysis,
+    ACTIONS.ReviewAnalysis.ANALYZE,
+  ),
+  async (req, res) => {
+    try {
+      const { productId } = req.params;
+
+      if (!mongoose.Types.ObjectId.isValid(productId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid product ID",
+        });
+      }
+
+      const product = await Product.findById(productId).select("productName");
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: "Product not found",
+        });
+      }
+
+      const totalReviews = await Review.countDocuments({
+        productId,
+        status: "Approved",
+      });
+
+      if (totalReviews === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "No approved reviews available for this product",
+        });
+      }
+
+      // Analyze latest 200 approved reviews of selected product
+      const reviews = await Review.find({
+        productId,
+        status: "Approved",
+      })
+        .sort({ createdAt: -1 })
+        .limit(200)
+        .lean();
+
+      const formattedReviews = reviews.map((review) => ({
+        productName: product.productName || "Unknown Product",
+        rating: review.rating,
+        title: review.title || "",
+        comment: review.comment,
+      }));
+
+      const analysis = await analyzeCustomerReviews(formattedReviews);
+
+      return res.status(200).json({
+        success: true,
+        message: "Product review analysis generated successfully",
+        product: {
+          _id: product._id,
+          productName: product.productName,
+        },
+        totalReviews,
+        analyzedReviews: formattedReviews.length,
+        analysis,
+      });
+    } catch (error) {
+      console.error("Product AI Review Analysis error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to generate product review analysis",
+      });
+    }
+  },
+);
 
 // Edit own review
 router.put("/:reviewId", authMiddleware, async (req, res) => {
