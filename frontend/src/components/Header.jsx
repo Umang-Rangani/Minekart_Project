@@ -14,6 +14,7 @@ import {
   Megaphone,
   Settings,
   X,
+  Camera,
 } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
@@ -92,6 +93,17 @@ export default function Header() {
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
+  const [imageSearchOpen, setImageSearchOpen] = useState(false);
+
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
+  const [cameraStream, setCameraStream] = useState(null);
+
+  const videoRef = useRef(null);
+
+  const imageSearchRef = useRef(null);
+  const uploadImageRef = useRef(null);
+
   const headerRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
 
@@ -120,6 +132,150 @@ export default function Header() {
     navigate(`/search?q=${encodeURIComponent(query)}`);
   };
 
+  const openImageSearch = () => {
+    setAccountOpen(false);
+    setNotificationOpen(false);
+    setImageSearchOpen((prev) => !prev);
+  };
+
+  const handleImageSelection = (event) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please select JPG, PNG or WEBP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      alert("Image size must be less than 4MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setImageSearchOpen(false);
+    setAccountOpen(false);
+    setNotificationOpen(false);
+    setMobileSearchOpen(false);
+
+    navigate("/image-search", {
+      state: { image: file },
+    });
+
+    event.target.value = "";
+  };
+
+  const openCamera = async () => {
+    setImageSearchOpen(false);
+    setCameraError("");
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        "Camera is not supported by this browser. Please use HTTPS or localhost.",
+      );
+      setCameraOpen(true);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+        },
+        audio: false,
+      });
+
+      setCameraStream(stream);
+      setCameraOpen(true);
+    } catch (error) {
+      console.error("Camera Error:", error);
+
+      setCameraError(
+        error.name === "NotAllowedError"
+          ? "Camera permission denied. Please allow camera access."
+          : error.name === "NotFoundError"
+            ? "No camera found on this device."
+            : "Unable to access camera. Please try again.",
+      );
+
+      setCameraOpen(true);
+    }
+  };
+
+  const closeCamera = () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+
+    setCameraStream(null);
+    setCameraOpen(false);
+    setCameraError("");
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+
+    if (!video || !video.videoWidth) return;
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setCameraError("Unable to capture photo. Please try again.");
+          return;
+        }
+
+        const file = new File([blob], `minekart-camera-${Date.now()}.jpg`, {
+          type: "image/jpeg",
+        });
+
+        closeCamera();
+
+        setAccountOpen(false);
+        setNotificationOpen(false);
+        setMobileSearchOpen(false);
+
+        navigate("/image-search", {
+          state: { image: file },
+        });
+      },
+      "image/jpeg",
+      0.9,
+    );
+  };
+
+  useEffect(() => {
+    if (cameraOpen && cameraStream && videoRef.current) {
+      videoRef.current.srcObject = cameraStream;
+
+      videoRef.current.play().catch((error) => {
+        console.error("Camera Preview Error:", error);
+      });
+    }
+  }, [cameraOpen, cameraStream]);
+
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, [cameraStream]);
+
   const openMobileSearch = () => {
     setAccountOpen(false);
     setNotificationOpen(false);
@@ -140,6 +296,7 @@ export default function Header() {
         setAccountOpen(false);
         setNotificationOpen(false);
         setMobileSearchOpen(false);
+        setImageSearchOpen(false);
       }
     };
 
@@ -166,12 +323,14 @@ export default function Header() {
 
     setMobileSearchOpen(false);
     setNotificationOpen(false);
+    setImageSearchOpen(false);
     setAccountOpen((prev) => !prev);
   };
 
   const handleNotificationToggle = () => {
     setMobileSearchOpen(false);
     setAccountOpen(false);
+    setImageSearchOpen(false);
     setNotificationOpen((prev) => !prev);
   };
 
@@ -287,6 +446,15 @@ export default function Header() {
 
                   <button
                     type="button"
+                    onClick={openImageSearch}
+                    className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-mk-primary-hover transition-colors duration-200 hover:bg-mk-primary-soft"
+                    aria-label="Search by image"
+                  >
+                    <Camera size={18} strokeWidth={2} />
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={closeMobileSearch}
                     className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-mk-muted transition-colors duration-200 hover:bg-mk-primary-soft hover:text-mk-primary-hover"
                     aria-label="Close search"
@@ -342,6 +510,16 @@ export default function Header() {
                       placeholder="Search products, brands and more..."
                       className="h-full min-w-0 flex-1 bg-transparent px-3 text-xs text-mk-ink outline-none placeholder:text-mk-subtle md:text-sm"
                     />
+
+                    <button
+                      type="button"
+                      onClick={openImageSearch}
+                      className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-mk-primary-hover transition-colors duration-200 hover:bg-mk-primary-soft"
+                      aria-label="Search by image"
+                      title="Search by image"
+                    >
+                      <Camera size={19} strokeWidth={2} />
+                    </button>
 
                     <button
                       type="button"
@@ -766,6 +944,157 @@ export default function Header() {
           )}
         </div>
       </div>
+
+      {/* AI IMAGE SEARCH POPUP */}
+      {imageSearchOpen && (
+        <div
+          ref={imageSearchRef}
+          className="absolute left-[60%] top-full z-90 mt-2 w-64 overflow-hidden rounded-2xl border border-mk-border bg-white shadow-[0_15px_45px_rgba(53,28,24,0.16)] sm:right-8 sm:w-72"
+        >
+          <div className="border-b border-mk-surface bg-linear-to-br from-mk-bg to-mk-primary-soft px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-mk-primary-hover">
+                <Camera size={19} />
+              </div>
+
+              <div>
+                <p className="text-sm font-extrabold text-mk-ink">
+                  Search by Image
+                </p>
+                <p className="mt-0.5 text-[10px] text-mk-muted">
+                  Find products using a photo
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1 p-2">
+            <button
+              type="button"
+              onClick={() => uploadImageRef.current?.click()}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-mk-primary-soft"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mk-primary-soft text-mk-primary-hover">
+                <Package size={19} />
+              </span>
+
+              <span>
+                <span className="block text-xs font-bold text-mk-ink">
+                  Upload Image
+                </span>
+                <span className="mt-0.5 block text-[10px] text-mk-muted">
+                  Choose a photo from your device
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openCamera}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-mk-primary-soft"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mk-primary-soft text-mk-primary-hover">
+                <Camera size={19} />
+              </span>
+
+              <span>
+                <span className="block text-xs font-bold text-mk-ink">
+                  Take Photo
+                </span>
+                <span className="mt-0.5 block text-[10px] text-mk-muted">
+                  Use your device camera
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div className="border-t border-mk-surface px-4 py-2">
+            <p className="text-center text-[9px] text-mk-subtle">
+              Supports JPG, PNG and WEBP
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* CAMERA MODAL */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm">
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-mk-border bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-mk-surface px-4 py-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-mk-ink">
+                  Take Photo
+                </h3>
+                <p className="mt-0.5 text-[10px] text-mk-muted">
+                  Capture an image to find similar products
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeCamera}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-mk-muted transition-colors hover:bg-mk-primary-soft hover:text-mk-primary-hover"
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className="relative flex min-h-64 items-center justify-center bg-black">
+              {cameraStream && (
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="max-h-[65vh] w-full object-contain"
+                />
+              )}
+
+              {cameraError && (
+                <div className="px-6 py-12 text-center">
+                  <Camera size={35} className="mx-auto text-white/70" />
+
+                  <p className="mt-3 text-sm font-semibold text-white">
+                    Camera unavailable
+                  </p>
+
+                  <p className="mt-2 text-xs leading-5 text-white/70">
+                    {cameraError}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-center gap-3 p-4">
+              <button
+                type="button"
+                onClick={closeCamera}
+                className="rounded-xl border border-mk-border px-5 py-3 text-xs font-bold text-mk-ink transition-colors hover:bg-mk-primary-soft"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={capturePhoto}
+                disabled={!cameraStream || !!cameraError}
+                className="flex items-center gap-2 rounded-xl bg-mk-primary-hover px-6 py-3 text-xs font-bold text-white transition-colors hover:bg-mk-admin-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Camera size={16} />
+                Capture Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <input
+        ref={uploadImageRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={handleImageSelection}
+      />
     </header>
   );
 }

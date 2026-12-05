@@ -31,6 +31,7 @@ const notification = require("./routes/notification");
 
 // ai
 var aiChatbotRouter = require("./routes/aiChatbot");
+var aiImageSearchRouter = require("./routes/aiImageSearch");
 var searchHistoryRouter = require("./routes/searchHistory");
 var productViewHistoryRouter = require("./routes/productViewHistory");
 var customerInterestsRouter = require("./routes/customerInterests");
@@ -125,6 +126,7 @@ app.use("/realtime", realtimeRouter);
 
 // ai
 app.use("/ai", aiChatbotRouter);
+app.use("/ai-image-search", aiImageSearchRouter);
 app.use("/search-history", searchHistoryRouter);
 app.use("/product-view-history", productViewHistoryRouter);
 app.use("/customer-interests", customerInterestsRouter);

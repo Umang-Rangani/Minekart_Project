@@ -1,4 +1,4 @@
-const mongoose = require('mongoose')
+const mongoose = require("mongoose");
 
 const productSchema = new mongoose.Schema(
   {
@@ -17,28 +17,28 @@ const productSchema = new mongoose.Schema(
 
     description: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
     },
 
     // Category reference
     category: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'CategoryMineKart',
+      ref: "CategoryMineKart",
       required: true,
     },
 
     // SubCategory reference
     subCategory: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'SubCategoryMineKart',
+      ref: "SubCategoryMineKart",
       default: null,
     },
 
     // Brand reference
     brand: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'BrandMineKart',
+      ref: "BrandMineKart",
       default: null,
     },
 
@@ -52,11 +52,43 @@ const productSchema = new mongoose.Schema(
       type: String,
     },
 
+    // AI Image Search - CLIP Embeddings
+    imageEmbedding: {
+      type: [Number],
+      default: [],
+    },
+
+    embeddingModel: {
+      type: String,
+      default: "",
+    },
+
+    embeddingUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+
     sizes: {
       type: [
         {
           type: String,
-          enum: ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '28', '30', '32', '34', '36', '38', '40'],
+          enum: [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "XXL",
+            "3XL",
+            "4XL",
+            "5XL",
+            "28",
+            "30",
+            "32",
+            "34",
+            "36",
+            "38",
+            "40",
+          ],
         },
       ],
       default: [],
@@ -85,8 +117,8 @@ const productSchema = new mongoose.Schema(
     // Product status
     status: {
       type: String,
-      enum: ['Active', 'Inactive'],
-      default: 'Active',
+      enum: ["Active", "Inactive"],
+      default: "Active",
     },
 
     // Offer
@@ -94,7 +126,7 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    
+
     // Product rating
     rating: {
       type: Number,
@@ -120,40 +152,42 @@ const productSchema = new mongoose.Schema(
     // Warranty
     warranty: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
     },
 
     warrantyDuration: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
     },
 
     warrantyType: {
       type: String,
-      enum: ['Brand Warranty', 'Seller Warranty', 'No Warranty'],
-      default: 'No Warranty',
+      enum: ["Brand Warranty", "Seller Warranty", "No Warranty"],
+      default: "No Warranty",
     },
 
     // Return & Delivery
     returnPolicy: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
     },
 
     deliveryInfo: {
       type: String,
-      default: '',
+      default: "",
       trim: true,
     },
   },
   {
     timestamps: true,
   },
-)
+);
 
-const Product = mongoose.models.ProductMineKart || mongoose.model('ProductMineKart', productSchema)
+const Product =
+  mongoose.models.ProductMineKart ||
+  mongoose.model("ProductMineKart", productSchema);
 
-module.exports = Product
+module.exports = Product;

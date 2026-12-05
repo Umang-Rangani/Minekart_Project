@@ -1,3 +1,5 @@
+// ! ai
+
 const { GoogleGenAI } = require("@google/genai");
 
 let gemini = null;
