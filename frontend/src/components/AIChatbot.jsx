@@ -15,18 +15,9 @@ import { axiosInstance, API_BASE_URL } from "../config/axiosConfig";
 import { useCart } from "../context/CartProvider";
 import { useUser } from "../context/userProvider";
 import toast from "react-hot-toast";
+import { getImageUrl } from "../utils/imageUrl";
 
-const getProductImageUrl = (imagePath) => {
-  if (!imagePath) return "";
 
-  if (/^https?:\/\//i.test(imagePath)) {
-    return imagePath;
-  }
-
-  const baseURL = API_BASE_URL.replace(/\/api\/?$/, "").replace(/\/$/, "");
-
-  return `${baseURL}${imagePath.startsWith("/") ? "" : "/"}${imagePath}`;
-};
 
 const formatPrice = (price) =>
   new Intl.NumberFormat("en-IN", {
@@ -100,7 +91,7 @@ function ProductCard({ product, user, setShowLogin, addToCart }) {
         <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-mk-bg">
           {product.images?.[0] ? (
             <img
-              src={getProductImageUrl(product.images[0])}
+              src={getImageUrl(product.images?.[0])}
               alt={product.name}
               loading="lazy"
               className="h-full w-full object-cover"
