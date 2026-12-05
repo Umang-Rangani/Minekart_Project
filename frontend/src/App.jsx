@@ -190,7 +190,7 @@ export default function App() {
             />
 
             {/* REVIEW ANALYSIS */}
-            <Route path="review-analysis" element={<AdminReviewAnalysisf />} />
+            {/* <Route path="review-analysis" element={<AdminReviewAnalysisf />} /> */}
           </Route>
         </Route>
       </Routes>

@@ -24,58 +24,73 @@ const wait = (ms) => {
 
 const MODEL_NAME = "gemini-3.5-flash-lite";
 
-// Understand customer shopping intent
+
+// Understand customer shopping intent for AI Smart Search
 const analyzeProductIntent = async (message) => {
   const client = getGeminiClient();
 
   const prompt = `
-You are MineKart's product search intent analyzer.
+You are MineKart's AI shopping search analyzer.
 
-Understand the customer's actual shopping requirement.
+Analyze the customer's shopping request and identify the PRIMARY product type.
 
 Customer message:
-"${message}"
+${JSON.stringify(message)}
 
-Your task:
-1. Understand what product the customer needs.
-2. Identify the product category or type.
-3. Generate relevant product search terms and synonyms.
-4. Consider natural language, common expressions and related product names.
-5. Do not restrict yourself to the exact words used by the customer.
-6. Do not invent specific MineKart products.
-7. Search terms must describe products the customer could reasonably want.
+MineKart category catalog:
+- Fashion
+- Shoes
+- Mobiles
+- Laptops
+- Audio & Video
+- Watches
+- Beauty and Grooming
+- Sports
 
-Examples:
+MineKart subcategory catalog:
+- Smart watches (Watches)
+- Face Wash (Beauty and Grooming)
+- Earphones (Audio & Video)
+- Fitness (Sports)
+- Cricket (Sports)
+- Student Laptop (Laptops)
+- Smartphones (Mobiles)
+- Sports Shoes (Shoes)
+- Women Shoes (Shoes)
+- Men Shoes (Shoes)
+- Women (Fashion)
+- Men (Fashion)
 
-Customer: "I want something for my ear"
-Intent: product_search
-Search terms: earbuds, earphones, headphones, bluetooth headset, airdopes
+Return:
+1. intent: product_search or general_conversation
+2. category: exact category name from the catalog, otherwise empty string.
+3. subCategory: exact subcategory name from the catalog, otherwise empty string.
+4. productType: primary product/model being searched.
+5. minPrice: minimum budget, otherwise 0.
+6. maxPrice: maximum budget, otherwise 0.
+7. sort: relevance, price_low, price_high or rating.
 
-Customer: "I need something to listen to music"
-Intent: product_search
-Search terms: earbuds, earphones, headphones, bluetooth headset, speakers
-
-Customer: "I want to clean my face"
-Intent: product_search
-Search terms: face wash, cleanser, face cleanser
-
-Customer: "Show me a smartwatch"
-Intent: product_search
-Search terms: smartwatch, smart watch, digital watch
-
-Customer: "Hello"
-Intent: general_conversation
-Search terms: []
-
-Customer: "How are you?"
-Intent: general_conversation
-Search terms: []
-
-Important:
-- If the customer is asking for a product, use product_search.
-- If the customer is having normal conversation, use general_conversation.
-- Return relevant search terms even if the customer's exact wording is unusual.
-- Return only valid JSON matching the requested schema.
+Important rules:
+- Identify only the primary product type. Never return unrelated synonyms.
+- "mobile", "mobiles", "smartphone" => category Mobiles, subCategory Smartphones.
+- "earphone", "earphones", "earbuds", "headphones" => category Audio & Video, subCategory Earphones.
+- "laptop" => category Laptops. Use Student Laptop only when the customer specifically asks for a student laptop.
+- "smart watch", "smartwatch" => category Watches, subCategory Smart watches.
+- Never select Audio & Video for a mobile search.
+- Never select Mobiles for an earphone search.
+- category and subCategory must match the catalog exactly.
+- If a product type cannot be mapped confidently, leave category and subCategory empty.
+- productType should contain the main product or specific model, not a list of synonyms.
+- "under 2000", "below 2000", "less than 2000" means maxPrice 2000.
+- "above 500", "more than 500" means minPrice 500.
+- "between 500 and 2000" means minPrice 500 and maxPrice 2000.
+- "cheapest" means price_low.
+- "most expensive" means price_high.
+- "best rated" means rating.
+- For normal greetings or conversation, use general_conversation.
+- If no price filter is specified, use 0.
+- Default sort is relevance.
+- Return only valid JSON.
 `;
 
   const config = {
@@ -87,19 +102,63 @@ Important:
           type: "string",
           enum: ["product_search", "general_conversation"],
         },
-        searchTerms: {
-          type: "array",
-          items: {
-            type: "string",
-          },
-        },
         category: {
           type: "string",
+          enum: [
+            "",
+            "Fashion",
+            "Shoes",
+            "Mobiles",
+            "Laptops",
+            "Audio & Video",
+            "Watches",
+            "Beauty and Grooming",
+            "Sports",
+          ],
+        },
+        subCategory: {
+          type: "string",
+          enum: [
+            "",
+            "Smart watches",
+            "Face Wash",
+            "Earphones",
+            "Fitness",
+            "Cricket",
+            "Student Laptop",
+            "Smartphones",
+            "Sports Shoes",
+            "Women Shoes",
+            "Men Shoes",
+            "Women",
+            "Men",
+          ],
+        },
+        productType: {
+          type: "string",
+        },
+        minPrice: {
+          type: "number",
+        },
+        maxPrice: {
+          type: "number",
+        },
+        sort: {
+          type: "string",
+          enum: ["relevance", "price_low", "price_high", "rating"],
         },
       },
-      required: ["intent", "searchTerms", "category"],
+      required: [
+        "intent",
+        "category",
+        "subCategory",
+        "productType",
+        "minPrice",
+        "maxPrice",
+        "sort",
+      ],
     },
-    maxOutputTokens: 300,
+    maxOutputTokens: 400,
   };
 
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -112,17 +171,36 @@ Important:
 
       const result = JSON.parse(response.text);
 
+      const validPrice = (value) => {
+        const number = Number(value);
+        return Number.isFinite(number) && number >= 0 ? number : 0;
+      };
+
+      const allowedSorts = ["relevance", "price_low", "price_high", "rating"];
+
       return {
-        intent: result.intent,
-        searchTerms: Array.isArray(result.searchTerms)
-          ? result.searchTerms
-              .filter((term) => typeof term === "string")
-              .map((term) => term.trim().toLowerCase())
-              .filter(Boolean)
-              .slice(0, 10)
-          : [],
+        intent:
+          result.intent === "general_conversation"
+            ? "general_conversation"
+            : "product_search",
+
         category:
           typeof result.category === "string" ? result.category.trim() : "",
+
+        subCategory:
+          typeof result.subCategory === "string"
+            ? result.subCategory.trim()
+            : "",
+
+        productType:
+          typeof result.productType === "string"
+            ? result.productType.trim()
+            : "",
+
+        minPrice: validPrice(result.minPrice),
+        maxPrice: validPrice(result.maxPrice),
+
+        sort: allowedSorts.includes(result.sort) ? result.sort : "relevance",
       };
     } catch (error) {
       const status = Number(error.status || error.code);

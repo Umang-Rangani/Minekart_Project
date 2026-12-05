@@ -6,6 +6,7 @@ const Category = require("../model/category");
 const authMiddleware = require("../middleware/authMiddleware");
 const { requirePermission } = require("../middleware/permissionMiddleware");
 const { SECTION_KEYS, ACTIONS } = require("../constants/permission");
+const { analyzeProductIntent } = require("../services/aiService");
 
 const {
   generateImageEmbedding,
@@ -35,21 +36,79 @@ router.get("/", async (req, res) => {
 });
 
 // ! Search Product, Category, Brand, Subcategory => SearchProducts.jsx
+// ! AI Smart Product Search
 router.get("/search", async (req, res) => {
   try {
     const { q } = req.query;
-
-    const query = q?.trim();
+    const query = typeof q === "string" ? q.trim() : "";
 
     if (!query) {
       return res.status(200).json({
         success: true,
         data: [],
+        count: 0,
+        aiEnabled: false,
       });
     }
 
-    const products = await Product.aggregate([
-      // Brand
+    let intent = null;
+    let minPrice = 0;
+    let maxPrice = 0;
+    let sort = "relevance";
+    let aiEnabled = false;
+
+    // Analyze customer shopping intent
+    try {
+      intent = await analyzeProductIntent(query);
+
+      if (intent.intent === "general_conversation") {
+        return res.status(200).json({
+          success: true,
+          data: [],
+          count: 0,
+          aiEnabled: true,
+          message: "Please enter a product search query.",
+        });
+      }
+
+      minPrice = intent.minPrice || 0;
+      maxPrice = intent.maxPrice || 0;
+      sort = intent.sort || "relevance";
+      aiEnabled = true;
+    } catch (aiError) {
+      console.error("AI Product Intent Error:", aiError.message);
+    }
+
+    // Resolve category from actual database
+    let categoryDoc = null;
+    let subCategoryDoc = null;
+
+    if (aiEnabled && intent?.category) {
+      categoryDoc = await Category.findOne({
+        categoryName: {
+          $regex: `^${intent.category.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          $options: "i",
+        },
+        status: "Active",
+      });
+    }
+
+    // Resolve subcategory only inside the selected category
+    if (categoryDoc && aiEnabled && intent?.subCategory) {
+      subCategoryDoc = await SubCategory.findOne({
+        subCategoryName: {
+          $regex: `^${intent.subCategory.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          $options: "i",
+        },
+        category: categoryDoc._id,
+        status: "Active",
+      });
+    }
+
+    // Escape search text
+    const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const pipeline = [
       {
         $lookup: {
           from: "brandminekarts",
@@ -58,8 +117,6 @@ router.get("/search", async (req, res) => {
           as: "brand",
         },
       },
-
-      // Category
       {
         $lookup: {
           from: "categoryminekarts",
@@ -68,8 +125,6 @@ router.get("/search", async (req, res) => {
           as: "category",
         },
       },
-
-      // Sub Category
       {
         $lookup: {
           from: "subcategoryminekarts",
@@ -78,79 +133,211 @@ router.get("/search", async (req, res) => {
           as: "subCategory",
         },
       },
-
-      // Convert lookup arrays to objects
       {
         $unwind: {
           path: "$brand",
           preserveNullAndEmptyArrays: true,
         },
       },
-
       {
         $unwind: {
           path: "$category",
           preserveNullAndEmptyArrays: true,
         },
       },
-
       {
         $unwind: {
           path: "$subCategory",
           preserveNullAndEmptyArrays: true,
         },
       },
-
-      // Search
       {
-        $match: {
-          $or: [
-            {
-              productName: {
-                $regex: query,
-                $options: "i",
+        $addFields: {
+          effectivePrice: {
+            $cond: [
+              {
+                $gt: [{ $ifNull: ["$discountPrice", 0] }, 0],
               },
-            },
-            {
-              description: {
-                $regex: query,
-                $options: "i",
-              },
-            },
-            {
-              "brand.brandName": {
-                $regex: query,
-                $options: "i",
-              },
-            },
-            {
-              "category.categoryName": {
-                $regex: query,
-                $options: "i",
-              },
-            },
-            {
-              "subCategory.subCategoryName": {
-                $regex: query,
-                $options: "i",
-              },
-            },
-          ],
+              "$discountPrice",
+              "$price",
+            ],
+          },
         },
       },
+    ];
 
-      // Latest products first
+    // Base customer-facing filter
+    const matchConditions = [
       {
-        $sort: {
-          createdAt: -1,
-        },
+        status: "Active",
       },
-    ]);
+    ];
+
+    // Strict category filter
+    if (categoryDoc) {
+      matchConditions.push({
+        "category._id": categoryDoc._id,
+      });
+    }
+
+    // Strict subcategory filter
+    if (subCategoryDoc) {
+      matchConditions.push({
+        "subCategory._id": subCategoryDoc._id,
+      });
+    }
+
+    // Specific product/model search.
+    // Generic product names are already handled by category/subcategory.
+    const genericProductTypes = [
+      "mobile",
+      "mobiles",
+      "smartphone",
+      "smartphones",
+      "earphone",
+      "earphones",
+      "earbuds",
+      "headphones",
+      "laptop",
+      "laptops",
+      "watch",
+      "watches",
+      "smart watch",
+      "smart watches",
+      "smartwatch",
+      "smartwatches",
+    ];
+
+    const productType = intent?.productType?.trim();
+
+    if (
+      categoryDoc &&
+      productType &&
+      !genericProductTypes.includes(productType.toLowerCase())
+    ) {
+      const escapedProductType = escapeRegex(productType);
+
+      matchConditions.push({
+        $or: [
+          {
+            productName: {
+              $regex: escapedProductType,
+              $options: "i",
+            },
+          },
+          {
+            "brand.brandName": {
+              $regex: escapedProductType,
+              $options: "i",
+            },
+          },
+        ],
+      });
+    }
+
+    // If AI could not identify a category, use normal keyword search.
+    // Do not use AI synonyms as broad OR conditions.
+    if (!categoryDoc) {
+      const escapedQuery = escapeRegex(query);
+
+      matchConditions.push({
+        $or: [
+          {
+            productName: {
+              $regex: escapedQuery,
+              $options: "i",
+            },
+          },
+          {
+            description: {
+              $regex: escapedQuery,
+              $options: "i",
+            },
+          },
+          {
+            "brand.brandName": {
+              $regex: escapedQuery,
+              $options: "i",
+            },
+          },
+          {
+            "category.categoryName": {
+              $regex: escapedQuery,
+              $options: "i",
+            },
+          },
+          {
+            "subCategory.subCategoryName": {
+              $regex: escapedQuery,
+              $options: "i",
+            },
+          },
+        ],
+      });
+    }
+
+    // Apply filters
+    pipeline.push({
+      $match: {
+        $and: [
+          ...matchConditions,
+          ...(minPrice > 0 ? [{ effectivePrice: { $gte: minPrice } }] : []),
+          ...(maxPrice > 0 ? [{ effectivePrice: { $lte: maxPrice } }] : []),
+        ],
+      },
+    });
+
+    // Sorting
+    switch (sort) {
+      case "price_low":
+        pipeline.push({
+          $sort: {
+            effectivePrice: 1,
+            createdAt: -1,
+          },
+        });
+        break;
+
+      case "price_high":
+        pipeline.push({
+          $sort: {
+            effectivePrice: -1,
+            createdAt: -1,
+          },
+        });
+        break;
+
+      case "rating":
+        pipeline.push({
+          $sort: {
+            rating: -1,
+            createdAt: -1,
+          },
+        });
+        break;
+
+      default:
+        pipeline.push({
+          $sort: {
+            createdAt: -1,
+          },
+        });
+    }
+
+    // Remove temporary calculated field
+    pipeline.push({
+      $project: {
+        effectivePrice: 0,
+      },
+    });
+
+    const products = await Product.aggregate(pipeline);
 
     return res.status(200).json({
       success: true,
       data: products,
       count: products.length,
+      aiEnabled,
     });
   } catch (error) {
     console.error("Search Products Error:", error);
@@ -158,6 +345,7 @@ router.get("/search", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to search products",
+      error: error.message,
     });
   }
 });
